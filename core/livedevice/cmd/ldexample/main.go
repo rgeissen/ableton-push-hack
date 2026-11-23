@@ -28,7 +28,7 @@ import (
 
 const ns = "push-hack-ldexample"
 
-func releaseID() *uint32 { id := uint32(0x10000002); return &id }
+func releaseID() *uint32 { id := uint32(4096); return &id }
 
 func classes() []*livedevice.Class {
 	sine := &livedevice.Class{Name: "Example Sine", Kind: livedevice.Instrument, Ref: "sine",

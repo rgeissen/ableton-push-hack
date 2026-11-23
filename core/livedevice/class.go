@@ -65,9 +65,14 @@ type Param struct {
 	// index in Params, as before IDs. nil: the index. A hack that gives each
 	// parameter an id of its own (from its key) can add, remove and move
 	// parameters without Live's saved Sets pointing at the wrong one. Never
-	// 1000..1003 (the hidden MIDI parameters).
+	// 1000..1003 (the hidden MIDI parameters), and under 2^24 (MaxParamID).
 	ID *uint32 `json:"id,omitempty"`
 }
+
+// MaxParamID: ids stay below it. Live 13.0b25 crashed recovering a Set
+// with automation on a parameter of id 935340406 (an assert in its float
+// code): a 32-bit float holds integers exactly only up to 2^24.
+const MaxParamID = 1 << 24
 
 // the ids of the hidden parameters an instrument adds
 // (pitch bend, mod wheel, pressure, sustain: vst3/source/proxy.cpp).
@@ -161,6 +166,9 @@ func (c *Class) Check() error {
 		id := c.ParamID(i)
 		if c.Params[i].ID != nil && id >= reservedParamIDFirst && id <= reservedParamIDLast {
 			return fmt.Errorf("%s: parameter %d's id %d is reserved", c.Name, i, id)
+		}
+		if id >= MaxParamID {
+			return fmt.Errorf("%s: parameter %d's id %d is not below %d", c.Name, i, id, MaxParamID)
 		}
 		if j, dup := seen[id]; dup {
 			return fmt.Errorf("%s: parameters %d and %d have the same id %d", c.Name, j, i, id)

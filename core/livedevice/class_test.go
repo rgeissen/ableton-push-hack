@@ -171,11 +171,11 @@ func TestParamIDs(t *testing.T) {
 	if c.ParamID(0) != 0 || c.ParamID(2) != 2 {
 		t.Fatal("without ids a parameter's id is its index")
 	}
-	c.Params[1].ID = ptr(0x12345678)
-	if c.ParamID(1) != 0x12345678 || c.Check() != nil {
+	c.Params[1].ID = ptr(0x12345)
+	if c.ParamID(1) != 0x12345 || c.Check() != nil {
 		t.Fatalf("an id of its own: %d, %v", c.ParamID(1), c.Check())
 	}
-	c.Params[2].ID = ptr(0x12345678)
+	c.Params[2].ID = ptr(0x12345)
 	if c.Check() == nil {
 		t.Error("two parameters with one id")
 	}
@@ -192,9 +192,13 @@ func TestParamIDs(t *testing.T) {
 	if c.Check() == nil {
 		t.Error("a reserved id")
 	}
+	c.Params[0].ID = ptr(MaxParamID)
+	if c.Check() == nil {
+		t.Error("an id a float cannot hold")
+	}
 	c.Params[0].ID = ptr(0) // an id of 0 of its own: its index, explicitly
 	c.Banks = [][]int{{0, 1, 2}}
-	if x := paramsXML(c); !strings.Contains(x, `<ParameterId Value="305419896" />`) {
+	if x := paramsXML(c); !strings.Contains(x, `<ParameterId Value="74565" />`) {
 		t.Errorf("the rack's map names the id: %s", x)
 	}
 }
