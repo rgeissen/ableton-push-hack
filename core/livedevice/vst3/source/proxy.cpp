@@ -252,11 +252,11 @@ public:
         for (uint32_t i = 0; i < n; i++) {
             uint32_t id = *u32(m, LD_OFF_OPARAMS + i * 8);
             double v = *f32(m, LD_OFF_OPARAMS + i * 8 + 4);
-            if (id >= norm_.size()) continue;
+            if (id >= norm_.size()) continue; // (an index: the block protocol counts parameters by index)
             norm_[id] = v;
             if (!out) continue;
             int32 qi = 0;
-            if (IParamValueQueue* q = out->addParameterData((ParamID)id, qi)) {
+            if (IParamValueQueue* q = out->addParameterData((ParamID)ci_->idOf(id), qi)) {
                 int32 pi = 0;
                 q->addPoint(0, v, pi);
             }
@@ -349,9 +349,10 @@ private:
             IParamValueQueue* q = ch->getParameterData(i);
             int32 off;
             ParamValue v;
-            if (q && q->getPointCount() > 0 && q->getParameterId() < norm_.size() &&
-                q->getPoint(q->getPointCount() - 1, off, v) == kResultOk)
-                norm_[q->getParameterId()] = v;
+            if (!q || q->getPointCount() <= 0) continue;
+            const int idx = ci_->indexOf(q->getParameterId());
+            if (idx >= 0 && (size_t)idx < norm_.size() && q->getPoint(q->getPointCount() - 1, off, v) == kResultOk)
+                norm_[(size_t)idx] = v;
         }
     }
     void addEvent(uint8_t* m, int& nev, uint32_t off, std::initializer_list<uint8_t> b) {
@@ -392,9 +393,10 @@ private:
             case kPressure: addEvent(m, nev, off, {0xD0, (uint8_t)std::lround(v * 127)}); continue;
             case kSustain: addEvent(m, nev, off, {0xB0, 64, (uint8_t)(v >= 0.5 ? 127 : 0)}); continue;
             }
-            if (id >= norm_.size() || npar >= LD_IPC_MAXPAR) continue;
-            norm_[id] = v;
-            *u32(m, LD_OFF_PARAMS + npar * 8) = id;
+            const int idx = ci_->indexOf(id); // Live's ParamID, the hack's index
+            if (idx < 0 || (size_t)idx >= norm_.size() || npar >= LD_IPC_MAXPAR) continue;
+            norm_[(size_t)idx] = v;
+            *u32(m, LD_OFF_PARAMS + npar * 8) = (uint32_t)idx;
             *f32(m, LD_OFF_PARAMS + npar * 8 + 4) = (float)v;
             npar++;
         }
@@ -563,7 +565,7 @@ public:
     tresult PLUGIN_API initialize(FUnknown* context) override {
         tresult r = EditController::initialize(context);
         if (r != kResultOk) return r;
-        for (size_t i = 0; i < ci_->params.size(); i++) parameters.addParameter(new DeviceParam(ci_->params[i], (ParamID)i));
+        for (size_t i = 0; i < ci_->params.size(); i++) parameters.addParameter(new DeviceParam(ci_->params[i], (ParamID)ci_->idOf(i)));
         if (ci_->kind == "instrument" || ci_->kind == "midi") {
             parameters.addParameter(STR16("Pitch Bend"), nullptr, 0, 0.5, ParameterInfo::kIsHidden, kPitchBend);
             parameters.addParameter(STR16("Mod Wheel"), nullptr, 0, 0, ParameterInfo::kIsHidden, kModWheel);

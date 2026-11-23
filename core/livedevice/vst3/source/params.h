@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -17,6 +18,8 @@ namespace livedevice {
 
 struct ParamMeta {
     std::string key, name, type, unit, format;
+    uint32_t id = 0;     // the class file's "id": the parameter's ParamID in Live
+    bool hasId = false;  // (without one: its index)
     double min = 0, max = 1, step = 0, def = 0;
     bool hasDefault = false;
     std::vector<std::string> options;

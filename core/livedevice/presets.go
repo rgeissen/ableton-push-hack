@@ -272,7 +272,7 @@ func paramsXML(c *Class) string {
 			"%[1]s\t<MacroControlIndex Value=\"-1\" />\n"+
 			"%[1]s\t<MidiControllerRange />\n"+
 			"%[1]s\t<LomId Value=\"0\" />\n"+
-			"%[1]s</PluginParameterSettings>", p, i, id, kind))
+			"%[1]s</PluginParameterSettings>", p, i, c.ParamID(id), kind))
 	}
 	return "<ParameterSettings>\n" + strings.Join(rows, "\n") + "\n" + pad + "</ParameterSettings>"
 }

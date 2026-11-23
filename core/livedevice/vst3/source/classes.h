@@ -19,6 +19,16 @@ struct ClassInfo {
     std::string category; // VST3 sub categories
     std::vector<ParamMeta> params;
     std::vector<std::vector<int>> banks;
+
+    // parameter i's ParamID in Live: its "id", else its index (Class.ParamID)
+    uint32_t idOf(size_t i) const { return params[i].hasId ? params[i].id : (uint32_t)i; }
+    // the index of the parameter whose ParamID is id, or -1
+    int indexOf(uint32_t id) const {
+        if (id < params.size() && !params[id].hasId) return (int)id; // (as before ids)
+        for (size_t i = 0; i < params.size(); i++)
+            if (idOf(i) == id) return (int)i;
+        return -1;
+    }
 };
 
 // One answer from the service's control socket.

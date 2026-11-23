@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -162,3 +163,40 @@ func TestInstallBundleRetiresRenamedPresetFolders(t *testing.T) {
 		t.Fatal("left its own entry")
 	}
 }
+
+// A parameter's id in Live is its ID, else its index; ids are unique and
+// never the hidden MIDI parameters'.
+func TestParamIDs(t *testing.T) {
+	c := &Class{UID: ClassUID("x", Instrument, "ids"), Name: "Ids", Kind: Instrument, Params: params(3)}
+	if c.ParamID(0) != 0 || c.ParamID(2) != 2 {
+		t.Fatal("without ids a parameter's id is its index")
+	}
+	c.Params[1].ID = ptr(0x12345678)
+	if c.ParamID(1) != 0x12345678 || c.Check() != nil {
+		t.Fatalf("an id of its own: %d, %v", c.ParamID(1), c.Check())
+	}
+	c.Params[2].ID = ptr(0x12345678)
+	if c.Check() == nil {
+		t.Error("two parameters with one id")
+	}
+	c.Params[2].ID = ptr(1) // the index of parameter 1, which has an id of its own: free
+	if err := c.Check(); err != nil {
+		t.Errorf("%v", err)
+	}
+	c.Params[2].ID = nil
+	c.Params[0].ID = ptr(2) // parameter 2's index
+	if c.Check() == nil {
+		t.Error("an id that is another parameter's index")
+	}
+	c.Params[0].ID = ptr(1001)
+	if c.Check() == nil {
+		t.Error("a reserved id")
+	}
+	c.Params[0].ID = ptr(0) // an id of 0 of its own: its index, explicitly
+	c.Banks = [][]int{{0, 1, 2}}
+	if x := paramsXML(c); !strings.Contains(x, `<ParameterId Value="305419896" />`) {
+		t.Errorf("the rack's map names the id: %s", x)
+	}
+}
+
+func ptr(v uint32) *uint32 { return &v }

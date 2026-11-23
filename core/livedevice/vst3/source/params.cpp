@@ -168,6 +168,7 @@ ParamMeta metaFromVal(const Val& o) {
     numOf(o, "max", m.max);
     double d;
     if (numOf(o, "default", d)) { m.def = d; m.hasDefault = true; } // normalized
+    if (numOf(o, "id", d) && d >= 0 && d < 4294967296.0) { m.id = (uint32_t)d; m.hasId = true; }
     auto opts = o.obj.find("options");
     if (opts != o.obj.end() && opts->second.kind == Val::Arr)
         for (const Val& x : opts->second.arr)

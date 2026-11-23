@@ -21,6 +21,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,6 +60,28 @@ type Param struct {
 	// value: a guessed 0 loads a synth at volume 0.
 	Default float64 `json:"default"`
 	Role    string  `json:"role,omitempty"`
+	// ID is the parameter's id in Live (VST3 ParamID), which Live saves
+	// against it: automation, clip envelopes, Macro and MIDI mappings. 0: its
+	// index in Params, as before IDs. nil: the index. A hack that gives each
+	// parameter an id of its own (from its key) can add, remove and move
+	// parameters without Live's saved Sets pointing at the wrong one. Never
+	// 1000..1003 (the hidden MIDI parameters).
+	ID *uint32 `json:"id,omitempty"`
+}
+
+// the ids of the hidden parameters an instrument adds
+// (pitch bend, mod wheel, pressure, sustain: vst3/source/proxy.cpp).
+const (
+	reservedParamIDFirst = 1000
+	reservedParamIDLast  = 1003
+)
+
+// ParamID: parameter i's id in Live (its ID, else its index).
+func (c *Class) ParamID(i int) uint32 {
+	if i >= 0 && i < len(c.Params) && c.Params[i].ID != nil {
+		return *c.Params[i].ID
+	}
+	return uint32(i)
 }
 
 // Class is one kind of device: a plugin class in Live.
@@ -132,6 +155,17 @@ func (c *Class) Check() error {
 		return errors.New(c.Name + ": unknown kind " + c.Kind)
 	case len(c.Params) > MaxParams:
 		return errors.New(c.Name + ": too many parameters")
+	}
+	seen := map[uint32]int{}
+	for i := range c.Params {
+		id := c.ParamID(i)
+		if c.Params[i].ID != nil && id >= reservedParamIDFirst && id <= reservedParamIDLast {
+			return fmt.Errorf("%s: parameter %d's id %d is reserved", c.Name, i, id)
+		}
+		if j, dup := seen[id]; dup {
+			return fmt.Errorf("%s: parameters %d and %d have the same id %d", c.Name, j, i, id)
+		}
+		seen[id] = i
 	}
 	return nil
 }

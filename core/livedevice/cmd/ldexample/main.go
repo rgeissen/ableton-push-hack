@@ -28,12 +28,16 @@ import (
 
 const ns = "push-hack-ldexample"
 
+func releaseID() *uint32 { id := uint32(0x10000002); return &id }
+
 func classes() []*livedevice.Class {
 	sine := &livedevice.Class{Name: "Example Sine", Kind: livedevice.Instrument, Ref: "sine",
 		Params: []livedevice.Param{
 			{Name: "Level", Type: "float", Max: 1, Unit: "%", Default: 0.5},
 			{Name: "Octave", Type: "int", Min: -2, Max: 2, Default: 0.5},
-			{Name: "Release", Type: "float", Max: 1, Unit: "%", Default: 0.2},
+			// an id of its own in Live (Param.ID): the index is free for
+			// another parameter, and Live's Sets keep pointing at this one
+			{Name: "Release", Type: "float", Max: 1, Unit: "%", Default: 0.2, ID: releaseID()},
 		},
 		Banks: [][]int{{0, 1}, {2}}, // two banks: Push shows them as Bank 1 and Bank 2
 	}
